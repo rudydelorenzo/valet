@@ -16,6 +16,7 @@ import { SuccessStep } from "./steps/SuccessStep";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Instance, Stack, CreatedWebhook } from "@/types";
+import {create} from "node:domain";
 
 // ── Step definitions ───────────────────────────────────────────────
 
@@ -246,14 +247,19 @@ const DeploymentDialog = ({
     goTo("done");
   };
 
-  const handleDone = () => {
+  // Land on the new hook's page — its Settings card is where the
+  // deploy timeout (and anything else) gets tuned after creation.
+  const handleIntegrate = () => {
     onOpenChange(false);
     onCreated?.();
-    // Land on the new hook's page — its Settings card is where the
-    // deploy timeout (and anything else) gets tuned after creation.
     if (createdWebhook) {
       router.push(`/webhooks/${createdWebhook.id}`);
     }
+  };
+
+  const handleCopy = () => {
+    onOpenChange(false);
+    onCreated?.();
   };
 
   // Render step content
@@ -315,16 +321,13 @@ const DeploymentDialog = ({
         ) : null;
       case "done":
         return createdWebhook ? (
-          <>
-            <DialogHeader className="mb-4">
-              <DialogTitle>Your deployment hook is ready</DialogTitle>
-            </DialogHeader>
-            <SuccessStep
-              webhookName={createdWebhook.name}
-              token={createdWebhook.token}
-              onDone={handleDone}
-            />
-          </>
+          <SuccessStep
+            webhookName={createdWebhook.name}
+            stackName={selectedStack?.Name}
+            token={createdWebhook.token}
+            onIntegrate={handleIntegrate}
+            onCopy={handleCopy}
+          />
         ) : null;
     }
   };
@@ -333,10 +336,14 @@ const DeploymentDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={step !== "done"}
-        className="sm:max-w-3xl overflow-hidden p-6"
+        className={cn(
+          "overflow-hidden p-6",
+          displayedStep === "done" ? "sm:max-w-lg" : "sm:max-w-3xl",
+        )}
       >
         <div className="flex gap-6 pt-2">
-          {/* Sidebar roadmap */}
+          {/* Sidebar roadmap — hidden on the final step: no more steps to show */}
+          {displayedStep !== "done" && (
           <nav className="hidden w-40 shrink-0 flex-col gap-0.5 pt-1 sm:flex">
             {MAIN_STEPS.map((s, i) => {
               const isActive = s.key === step;
@@ -391,6 +398,7 @@ const DeploymentDialog = ({
               );
             })}
           </nav>
+          )}
 
           {/* Content area with slide + height transitions */}
           <div

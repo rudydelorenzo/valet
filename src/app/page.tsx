@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EventLog } from "@/components/EventLog";
 import { DeploymentDialog } from "@/components/deploy-wizard/DeploymentDialog";
@@ -52,10 +51,6 @@ const Dashboard = () => {
             )}
           </p>
         </div>
-        <Button size="lg" onClick={() => setDialogOpen(true)}>
-          <Plus className="size-4" />
-          Create deployment hook
-        </Button>
       </div>
 
       <DeploymentDialog

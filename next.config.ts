@@ -13,9 +13,11 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   turbopack: {
     rules: {
+      // No `as` here: setting `as: "*.css"` would also match *.module.css
+      // and force CSS modules to compile as plain global CSS (empty
+      // `styles` exports). Each file keeps its own type without it.
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
       },
       "*.md": {
         loaders: ["raw-loader"],

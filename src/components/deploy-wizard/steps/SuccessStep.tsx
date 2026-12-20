@@ -1,61 +1,97 @@
-import { Button } from "@/components/ui/button";
-import { Terminal } from "lucide-react";
-import { CopyableContent } from "@/components/CopyableContent";
+import { Copy, Workflow, ArrowRight } from "lucide-react";
+import { toast } from "sonner";
+import {
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { SuccessCheck } from "@/components/deploy-wizard/SuccessCheck";
+import successCheckStyles from "@/components/deploy-wizard/success-check.module.css";
 import { getDeployUrl } from "@/lib/webhook-urls";
 
 const SuccessStep = ({
   webhookName,
+  stackName,
   token,
-  onDone,
+  onIntegrate,
+  onCopy,
 }: {
   webhookName: string;
+  stackName?: string;
   token: string;
-  onDone: () => void;
+  onIntegrate: () => void;
+  onCopy: () => void;
 }) => {
   const webhookUrl = getDeployUrl(
     typeof window !== "undefined" ? window.location.origin : "",
     token,
   );
 
-  const curlExample = `curl -X POST ${webhookUrl}`;
+  const handleCopy = () => {
+    navigator.clipboard.writeText(webhookUrl);
+    toast.success("Webhook URL copied to clipboard");
+    onCopy();
+  };
 
   return (
-    <div className="space-y-5">
-      <p className="text-sm text-muted-foreground">
-        <span className="font-medium text-foreground">{webhookName}</span> is
-        ready. Send a POST request to the URL below to trigger a deployment hook.
-      </p>
+    <div className="flex flex-col items-center gap-5 pt-6 pb-4 text-center">
+      <SuccessCheck />
 
-      <div className="space-y-1.5">
-        <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          Webhook URL
+      <div
+        className={`${successCheckStyles.content} flex flex-col items-center gap-5`}
+      >
+        <DialogHeader className="items-center gap-1.5">
+          <DialogTitle className="text-xl leading-snug font-semibold">
+            Congrats! Your {webhookName} webhook is ready to use!
+          </DialogTitle>
+          <DialogDescription>
+            You can now use it to redeploy{stackName ? ` ${stackName}` : ""}.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="w-full max-w-md space-y-3">
+          {/* Primary path — guided CI setup on the hook's page */}
+          <button
+            type="button"
+            onClick={onIntegrate}
+            className="btn-tactile group flex w-full items-center gap-4 rounded-xl p-5 text-left text-primary-foreground cursor-pointer transition-all active:scale-[0.99]"
+          >
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-white/15">
+              <Workflow className="size-6" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-base font-semibold">
+                Set up CI integration
+              </div>
+              <div className="text-sm text-primary-foreground/70">
+                Ready-made snippets for GitHub Actions, CircleCI, or Bash
+              </div>
+            </div>
+            <ArrowRight className="size-5 shrink-0 text-primary-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-foreground/80" />
+          </button>
+
+          {/* Secondary path — copy the URL and carry on */}
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="group flex w-full items-center gap-3 rounded-xl border border-border p-3.5 text-left transition-all hover:bg-muted/50 active:scale-[0.99] cursor-pointer"
+          >
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+              <Copy className="size-4 text-muted-foreground" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-medium">Copy the deploy URL</div>
+              <div className="text-xs text-muted-foreground">
+                For your own CI scripts
+              </div>
+            </div>
+          </button>
         </div>
-        <CopyableContent value={webhookUrl} />
-      </div>
 
-      <div className="space-y-1.5">
-        <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          Try it out
-        </div>
-        <CopyableContent value={curlExample} />
+        <p className="text-xs text-muted-foreground">
+          You can find the deploy URL later on the hook&apos;s page.
+        </p>
       </div>
-
-      {/* How it works */}
-      <div className="rounded-lg border bg-muted/30 p-4">
-        <div className="mb-2 flex items-center gap-2 text-sm font-medium">
-          <Terminal className="size-4" />
-          How it works
-        </div>
-        <ol className="space-y-1.5 pl-5 text-sm text-muted-foreground list-decimal">
-          <li>Push your code to your Git repository</li>
-          <li>Your CI pipeline sends a POST request to this URL</li>
-          <li>Valet pulls the latest image and updates the stack</li>
-        </ol>
-      </div>
-
-      <Button onClick={onDone} className="w-full">
-        Done
-      </Button>
     </div>
   );
 };

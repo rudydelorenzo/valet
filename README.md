@@ -186,7 +186,7 @@ Contributions are welcome.
 4. Push the branch: `git push origin feature/awesome`
 5. Open a Pull Request
 
-## Tech Stack
+## Technologies
 
 | Layer | Choice |
 | --- | --- |
@@ -209,10 +209,11 @@ Questions or issues? Open a [GitHub issue](https://github.com/rudydelorenzo/vale
 - [ ] Scheduled stack healthchecks with worker
 - [ ] Prebuilt GitHub Actions job to automate the redeploy + wait step.
 - [ ] More integration guides for other CI frameworks
-- [ ] Ability to self-deploy, this needs some thought given to it... my instinct is the deploy would start and 
+- [X] Ability to self-deploy, this needs some thought given to it... my instinct is the deploy would start and 
 execute successfully, but then immediately after triggering we'd shut down and lose track of progress. Maybe the 
 fix here is writing event lifecycle events to the db and adding some write-flushing to the shutdown logic to ensure it persists, 
 then add some in-flight event recovery logic.
 - [ ] Worker paralleization (sequential right now, if we were to paralellize we have to give some thought to ensuring 
 we don't execute events for the same webhook in parallel)
 - [ ] Better docs LOL, both about usage and about self-hosting
+- [ ] Custom modals, for example for confirmation when deleting webhooks

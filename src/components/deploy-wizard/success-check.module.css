@@ -1,0 +1,142 @@
+/* The wizard's finale: a glossy coin that drops in big and vertically
+   centered, spins 3D to face-on, draws its check, then shrinks back to its
+   resting spot as the step's content fades in; sparkles twinkle around the
+   settled coin.
+   The sequence is delayed so it starts after the wizard's slide-in settles
+   (the step mounts mid-slide, ~150ms before its content is visible). */
+
+@keyframes coin-drop {
+  0% {
+    transform: translateY(140px) scale(2);
+    opacity: 0;
+  }
+  15% {
+    transform: translateY(140px) scale(2.5);
+    opacity: 1;
+  }
+  55% {
+    transform: translateY(140px) scale(2.5);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+/* 3D spin: the coin flips from edge-on to face-on as it drops in. */
+@keyframes coin-spin {
+  0% {
+    transform: perspective(500px) rotateY(-180deg);
+  }
+  55% {
+    transform: perspective(500px) rotateY(-90deg);
+  }
+  78% {
+    transform: perspective(500px) rotateY(8deg);
+  }
+  90% {
+    transform: perspective(500px) rotateY(-3deg);
+  }
+  100% {
+    transform: perspective(500px) rotateY(0deg);
+  }
+}
+
+@keyframes check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes content-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sparkle {
+  0% {
+    transform: scale(0) rotate(-40deg);
+    opacity: 0;
+  }
+  35% {
+    transform: scale(1.35) rotate(6deg);
+    opacity: 1;
+  }
+  55% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.15) rotate(12deg);
+    opacity: 0;
+  }
+}
+
+/* Flat wrapper: owns the hero drop-in (vertically centered in the dialog),
+   the hold, and the shrink-to-reveal. */
+.coinWrap {
+  animation: coin-drop 1.6s 0.12s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.coin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  backface-visibility: hidden;
+  animation: coin-spin 0.55s 0.12s cubic-bezier(0.25, 1.12, 0.4, 1) both;
+  /* Glossy green "coin" — same tactile material as btn-tactile */
+  background: linear-gradient(
+    to bottom,
+    oklch(from var(--color-green-500, #22c55e) calc(l + 0.1) c h),
+    var(--color-green-500, #22c55e) 45%,
+    oklch(from var(--color-green-500, #22c55e) calc(l - 0.07) c h)
+  );
+  border: 1px solid
+    oklch(from var(--color-green-500, #22c55e) calc(l - 0.12) c h);
+  box-shadow:
+    inset 0 1px 1px oklch(1 0 0 / 0.22),
+    inset 0 -1px 2px oklch(0 0 0 / 0.15),
+    0 3px 8px oklch(0 0 0 / 0.12);
+}
+
+/* Title, buttons, caption — revealed once the coin has landed */
+.content {
+  animation: content-in 0.3s 1.75s ease-out both;
+}
+
+.path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: check-draw 0.3s 0.5s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+.sparkle {
+  position: absolute;
+  opacity: 0;
+  animation: sparkle 0.9s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coinWrap,
+  .coin,
+  .content {
+    animation: none;
+  }
+  .path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .sparkle {
+    animation: none;
+  }
+}
