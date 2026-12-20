@@ -1,10 +1,10 @@
-# Using your deploy hook in Github
+# Using your deploy hook in GitHub Actions
 
-Integrate this webhook into your GitHub Actions workflow.
+## Option 1: Pre-built actions (recommended)
 
-## Add the webhook URL as a secret
+[Valet Actions](https://github.com/rudydelorenzo/valet-action) wrap the deploy API, so there are no curl scripts to maintain.
 
-Store the deploy URL as a repository secret so it's not exposed in your workflow files.
+First, store the deploy URL as a repository secret:
 
 1. Go to **Settings → Secrets and variables → Actions**
 2. Click **New repository secret**
@@ -14,46 +14,36 @@ Store the deploy URL as a repository secret so it's not exposed in your workflow
 {{{deployUrl}}}
 ```
 
-## Deploy step
+### Deploy and wait
 
-Add this step to your workflow to trigger a deploy after your build completes.
+One step triggers the deploy and waits for it to finish. The workflow fails if the deploy errors or times out.
 
 ```yaml
-- name: Trigger deploy
+- uses: rudydelorenzo/valet-action/deploy@v1
+  with:
+    deploy-url: ${{{ghSecrets}}}
+```
+
+### Trigger now, wait later
+
+Split the deploy into two phases — trigger, do other work, then wait:
+
+```yaml
+- uses: rudydelorenzo/valet-action/trigger@v1
   id: deploy
-  run: |
-    RESPONSE=$(curl -s -X POST "$DEPLOY_WEBHOOK_URL")
-    STATUS_URL=$(echo "$RESPONSE" | jq -r '.statusUrl')
-    echo "status_url=$STATUS_URL" >> "$GITHUB_OUTPUT"
+  with:
+    deploy-url: ${{{ghSecrets}}}
+
+# ... build artifacts, tag the release ...
+
+- uses: rudydelorenzo/valet-action/wait@v1
+  with:
+    status-url: ${{{ghStatusUrl}}}
 ```
 
-## Wait for deploy
+`deploy` and `wait` accept `timeout-seconds` (default 300) and `poll-interval` (default 5). `trigger` also outputs `event-id`.
 
-Poll the deploy status with exponential backoff until it succeeds or fails.
-
-```yaml
-- name: Wait for deploy
-  run: |
-    STATUS_URL="${{ steps.deploy.outputs.status_url }}"
-    DELAY=2
-    MAX_RETRIES=10
-    RETRIES=0
-    while true; do
-      STATUS=$(curl -s -H "Accept: text/plain" "$STATUS_URL")
-      case "$STATUS" in
-        success) echo "Deploy succeeded"; exit 0 ;;
-        error)   echo "Deploy failed"; exit 1 ;;
-        *)       RETRIES=$((RETRIES + 1))
-                 if [ "$RETRIES" -ge "$MAX_RETRIES" ]; then
-                   echo "Deploy timed out after $MAX_RETRIES retries"; exit 1
-                 fi
-                 echo "  $STATUS — retrying in ${DELAY}s..."; sleep "$DELAY"
-                 DELAY=$((DELAY * 2 > 30 ? 30 : DELAY * 2)) ;;
-      esac
-    done
-```
-
-## Full workflow example
+### Full workflow example
 
 A minimal workflow that builds and deploys on push to `main`.
 
@@ -72,30 +62,48 @@ jobs:
       - name: Build
         run: echo "Building..."
 
-      - name: Trigger deploy
-        id: deploy
-        run: |
-          RESPONSE=$(curl -s -X POST "$DEPLOY_WEBHOOK_URL")
-          STATUS_URL=$(echo "$RESPONSE" | jq -r '.statusUrl')
-          echo "status_url=$STATUS_URL" >> "$GITHUB_OUTPUT"
+      - uses: rudydelorenzo/valet-action/deploy@v1
+        with:
+          deploy-url: ${{{ghSecrets}}}
+```
 
-      - name: Wait for deploy
-        run: |
-          STATUS_URL="${{ steps.deploy.outputs.status_url }}"
-          DELAY=2
-          MAX_RETRIES=10
-          RETRIES=0
-          while true; do
-            STATUS=$(curl -s -H "Accept: text/plain" "$STATUS_URL")
-            case "$STATUS" in
-              success) echo "Deploy succeeded"; exit 0 ;;
-              error)   echo "Deploy failed"; exit 1 ;;
-              *)       RETRIES=$((RETRIES + 1))
-                       if [ "$RETRIES" -ge "$MAX_RETRIES" ]; then
-                         echo "Deploy timed out after $MAX_RETRIES retries"; exit 1
-                       fi
-                       sleep "$DELAY"
-                       DELAY=$((DELAY * 2 > 30 ? 30 : DELAY * 2)) ;;
-            esac
-          done
+## Option 2: Raw curl
+
+Prefer the raw API? Combine these two steps in a workflow shaped like the example above.
+
+### Trigger deploy
+
+```yaml
+- name: Trigger deploy
+  id: deploy
+  run: |
+    RESPONSE=$(curl -s -X POST "$DEPLOY_WEBHOOK_URL")
+    STATUS_URL=$(echo "$RESPONSE" | jq -r '.statusUrl')
+    echo "status_url=$STATUS_URL" >> "$GITHUB_OUTPUT"
+```
+
+### Wait for deploy
+
+Poll the deploy status with exponential backoff until it succeeds or fails.
+
+```yaml
+- name: Wait for deploy
+  run: |
+    STATUS_URL="${{{ghStatusUrlLegacy}}}"
+    DELAY=2
+    MAX_RETRIES=10
+    RETRIES=0
+    while true; do
+      STATUS=$(curl -s -H "Accept: text/plain" "$STATUS_URL")
+      case "$STATUS" in
+        success) echo "Deploy succeeded"; exit 0 ;;
+        error)   echo "Deploy failed"; exit 1 ;;
+        *)       RETRIES=$((RETRIES + 1))
+                 if [ "$RETRIES" -ge "$MAX_RETRIES" ]; then
+                   echo "Deploy timed out after $MAX_RETRIES retries"; exit 1
+                 fi
+                 echo "  $STATUS — retrying in ${DELAY}s..."; sleep "$DELAY"
+                 DELAY=$((DELAY * 2 > 30 ? 30 : DELAY * 2)) ;;
+      esac
+    done
 ```

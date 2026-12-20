@@ -103,3 +103,11 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: rdelorenzo/valet
           readme-filepath: ./README.md
+
+      # ── deploy valet itself via the published action (dogfood) ────
+      # Requires the DEPLOY_WEBHOOK_URL repository secret — without it the
+      # action fails the job, same as for any other user.
+      - name: Deploy via valet-action
+        uses: rudydelorenzo/valet-action/deploy@v1
+        with:
+          deploy-url: ${{ secrets.DEPLOY_WEBHOOK_URL }}

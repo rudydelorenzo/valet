@@ -42,3 +42,10 @@ Poll deploy progress. With `Accept: text/plain` you get just the status word; ot
 | `202` | `queued` or `running` — keep polling |
 | `502` | `error` — see `message` |
 | `404` | Unknown token or event |
+
+## GitHub Actions
+
+Pre-built actions live at
+[`rudydelorenzo/valet-action`](https://github.com/rudydelorenzo/valet-action):
+`deploy` (trigger + wait), `trigger`, and `wait`. Pin to `@v1`; inputs and
+outputs are documented in that repository's README.

@@ -60,6 +60,12 @@ const DeployIntegrationDialog = ({
   const rendered = Mustache.render(activeTemplate.markdown, {
     deployUrl,
     webhookName: webhook.name,
+    // Escape GitHub Actions ${{ … }} expressions from mustache tag processing:
+    // the template writes ${{{key}}} and these values restore the braces.
+    // Keys must stay dotless — mustache resolves dots as nested paths.
+    ghSecrets: "{{ secrets.DEPLOY_WEBHOOK_URL }}",
+    ghStatusUrl: "{{ steps.deploy.outputs.status-url }}",
+    ghStatusUrlLegacy: "{{ steps.deploy.outputs.status_url }}",
   });
 
   return (
